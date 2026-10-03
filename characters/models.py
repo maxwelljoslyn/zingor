@@ -142,6 +142,10 @@ class Character(models.Model):
     # have to model padding-underneath rules, degraded armor, spell effects,
     # etc. (see issue #39), so the player just records the final number.
     armor_class = models.IntegerField(null=True, blank=True)
+    # Recorded THAC0, for characters the class tables can't place: hirelings and
+    # other unlevelled characters, who have no class or level to look THAC0 up
+    # by. Ignored whenever class and level are both set (see rules.effective_thac0).
+    thac0 = models.IntegerField(null=True, blank=True)
 
     # Encumbrance tuning
     encumbrance_multiplier = models.DecimalField(

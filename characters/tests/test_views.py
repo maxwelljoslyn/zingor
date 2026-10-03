@@ -519,6 +519,33 @@ class AttackRollViewTests(TestCase):
         response = self.client.get(f"/character/{self.character.pk}/")
         self.assertNotContains(response, "Adjusted attack roll")
 
+    def test_unlevelled_sheet_offers_thac0_for_editing(self):
+        """A hireling has no class or level to look THAC0 up by, so it is entered."""
+        self.character.char_class = None
+        self.character.level = None
+        self.character.save(update_fields=["char_class", "level"])
+        response = self.client.get(f"/character/{self.character.pk}/")
+        self.assertContains(response, "THAC0:")
+        self.assertContains(response, "edit-field/?field=thac0")
+
+    def test_levelled_sheet_does_not_offer_thac0_for_editing(self):
+        response = self.client.get(f"/character/{self.character.pk}/")
+        self.assertNotContains(response, "edit-field/?field=thac0")
+
+    def test_unlevelled_character_rolls_against_recorded_thac0(self):
+        self.character.char_class = None
+        self.character.level = None
+        self.character.thac0 = 19
+        self.character.save(update_fields=["char_class", "level", "thac0"])
+        self.assertContains(self._roll("19"), "AC 0")
+        response = self.client.get(f"/character/{self.character.pk}/")
+        self.assertContains(response, "Adjusted attack roll")
+
+    def test_class_tables_override_a_recorded_thac0(self):
+        self.character.thac0 = 19
+        self.character.save(update_fields=["thac0"])
+        self.assertContains(self._roll("15"), "AC 0")
+
     def test_roll_meeting_thac0_hits_ac_zero(self):
         self.assertContains(self._roll("15"), "AC 0")
 
@@ -890,6 +917,15 @@ class FieldUpdateTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.character.refresh_from_db()
         self.assertEqual(self.character.armor_class, 4)
+
+    def test_update_thac0(self):
+        response = self.client.post(
+            f"/character/{self.character.pk}/update-field/",
+            {"field_name": "thac0", "value": "19"},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.character.refresh_from_db()
+        self.assertEqual(self.character.thac0, 19)
 
     def test_update_race(self):
         self.client.post(

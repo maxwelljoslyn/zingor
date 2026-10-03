@@ -74,10 +74,12 @@
     <strong>AC:</strong> {% unknown_or_value character.armor_class "armor_class" character.pk %}
   </div>
 
-  {% if derived.thac0 is not None %}
+  {# With a class and level THAC0 comes off the tables; without (hirelings etc.) it is recorded by hand. #}
   <div class="mt-sm text-meta">
-    <strong>THAC0:</strong> {{ derived.thac0 }}
+    <strong>THAC0:</strong>
+    {% if derived.thac0_is_derived %}{{ derived.thac0 }}{% else %}{% unknown_or_value character.thac0 "thac0" character.pk %}{% endif %}
   </div>
+  {% if derived.thac0 is not None %}
   {# Counting backwards down a descending AC track is the hard part in play, so the sheet does it. #}
   {# The roll is entered already adjusted; the result region is a stable live region swapped innerHTML. #}
   <div class="mt-sm text-meta attack-calc">

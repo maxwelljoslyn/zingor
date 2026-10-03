@@ -149,6 +149,7 @@ def _build_char_data(character):
     data["percentile_strength"] = eff_pct
     data["char_class"] = character.char_class
     data["level"] = character.level
+    data["thac0"] = character.thac0
     data["xp"] = character.xp
     data["race"] = character.race
     data["sex"] = character.sex
@@ -379,6 +380,7 @@ FIELD_TYPES = {
     "charisma": "number",
     "current_hp": "number",
     "armor_class": "number",
+    "thac0": "number",
     "height": "text",
     "weight": "text",
     "notes": "textarea",
@@ -406,6 +408,7 @@ INTEGER_FIELDS = {
     "charisma",
     "current_hp",
     "armor_class",
+    "thac0",
 }
 
 PINT_FIELDS = {"height", "weight"}
@@ -456,6 +459,7 @@ SECTION_FOR_FIELD = {
     "charisma": "abilities",
     "current_hp": "hp",
     "armor_class": "abilities",
+    "thac0": "abilities",
     "notes": "notes",
     "background": "notes",
     "appearance": "notes",
@@ -471,6 +475,8 @@ SECTION_DEPENDENCIES = {
     "character": {
         "strength": ["abilities", "inventory"],
         "percentile_strength": ["abilities", "inventory"],
+        # Class and level decide whether THAC0 is looked up or recorded by hand.
+        "char_class": ["abilities"],
         "level": ["abilities"],
         "weight": ["inventory"],
         "encumbrance_multiplier": ["inventory"],
@@ -759,8 +765,10 @@ def attack_roll(request, pk):
     except ValueError:
         roll = None
     ac_hit = None
-    if roll is not None and character.char_class and character.level:
-        thac0 = rules.thac0(character.char_class, character.level)
+    thac0, _ = rules.effective_thac0(
+        character.char_class, character.level, character.thac0
+    )
+    if roll is not None and thac0 is not None:
         ac_hit = rules.armor_class_hit(thac0, roll)
     return render(
         request,

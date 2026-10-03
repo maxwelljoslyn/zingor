@@ -22,6 +22,7 @@ from characters.rules import (
     int_max_mage_illusionist_spell_level,
     int_min_capable_spells,
     int_spell_capability_chance,
+    effective_thac0,
     maximum_encumbrance,
     maximum_hp,
     spell_memorize_minutes,
@@ -328,6 +329,26 @@ class THAC0Tests(TestCase):
         self.assertEqual(thac0(None, 1), 21)
 
 
+class EffectiveTHAC0Tests(TestCase):
+    """Class tables when class and level are set, the recorded THAC0 otherwise."""
+
+    def test_class_and_level_use_the_table(self):
+        self.assertEqual(effective_thac0("fighter", 5, None), (16, True))
+
+    def test_class_and_level_ignore_a_recorded_thac0(self):
+        self.assertEqual(effective_thac0("fighter", 5, 19), (16, True))
+
+    def test_unlevelled_character_uses_the_recorded_thac0(self):
+        """A hireling has no class or level, so the sheet's own THAC0 stands."""
+        self.assertEqual(effective_thac0(None, None, 19), (19, False))
+
+    def test_class_without_level_uses_the_recorded_thac0(self):
+        self.assertEqual(effective_thac0("fighter", None, 19), (19, False))
+
+    def test_nothing_recorded_is_unknown(self):
+        self.assertEqual(effective_thac0(None, None, None), (None, False))
+
+
 class ArmorClassHitTests(TestCase):
     """Counting backwards from THAC0 down the descending armour class track."""
 
@@ -536,6 +557,7 @@ class DerivedStatsTests(TestCase):
         self.assertEqual(stats["melee attack"], 0)
         self.assertIsNone(stats["AC"])
         self.assertIsNone(stats["thac0"])
+        self.assertFalse(stats["thac0_is_derived"])
 
     def test_full_data(self):
         stats = calculate_derived_stats(
@@ -583,5 +605,7 @@ class DerivedStatsTests(TestCase):
 
     def test_empty_data(self):
         stats = calculate_derived_stats({})
+        # A flag, not a stat: with no class or level, THAC0 is not looked up.
+        self.assertFalse(stats.pop("thac0_is_derived"))
         for value in stats.values():
             self.assertIsNone(value)

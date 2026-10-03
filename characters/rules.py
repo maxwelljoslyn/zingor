@@ -1071,6 +1071,19 @@ def thac0(klass, level):
     return row[idx]
 
 
+def effective_thac0(klass, level, recorded=None):
+    """The THAC0 a character attacks with, and whether it came from the tables.
+
+    A character with a class and level reads THAC0 off that class's table. One
+    without (a hireling, say) has nothing to look it up by, so the THAC0
+    recorded on the sheet is used instead; that may be None if none is recorded.
+    Returns (thac0, is_derived).
+    """
+    if klass and level:
+        return thac0(klass, level), True
+    return recorded, False
+
+
 def armor_class_hit(thac0_value: int, adjusted_roll: int) -> int:
     """The armour class a total adjusted attack roll hits, given THAC0.
 
@@ -1284,10 +1297,9 @@ def calculate_derived_stats(char_data):
 
     # THAC0
     level = char_data.get("level")
-    if char_class and level:
-        result["thac0"] = thac0(char_class, level)
-    else:
-        result["thac0"] = None
+    result["thac0"], result["thac0_is_derived"] = effective_thac0(
+        char_class, level, char_data.get("thac0")
+    )
 
     # XP for next level
     if char_class and level is not None:
